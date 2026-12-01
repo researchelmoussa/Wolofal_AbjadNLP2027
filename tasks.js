@@ -66,7 +66,7 @@ Object.assign(I18N.en, {
   p_t0:'Task 0 · Verify', p_t1:'Task 1 · Augment', p_t2:'Task 2 · Annotate',
   cov_target:'Coverage of the 50 % sample', verdicts:'Verdicts', no_reasons:'Reasons for “No”', by_group:'By group', by_file:'By source file',
   g_author_passages:'Author passages', g_codeswitch:'Code-switched', g_monolingual:'Monolingual lines',
-  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', download:'Download', exp_pdfs:'Adding PDFs to the export: {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · one folder per ANN',
+  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', font:'Font', download:'Download', exp_pdfs:'Adding PDFs to the export: {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · one folder per ANN',
   pack_prog:'Progress per pack', changes:'Proposed → annotator (changed)', confirmed_share:'Confirmed', agreement:'Agreement',
   fleiss:'Fleiss κ on the {n} common units ({r} answers)', cohen:'Cohen κ per pair (units shared by two packs)',
   disputed:'Disputed units (agreement below 75 %)', none_yet:'No answers yet.', pair:'Pair', units:'units',
@@ -139,7 +139,7 @@ Object.assign(I18N.fr, {
   p_t0:'Tâche 0 · Vérifier', p_t1:'Tâche 1 · Enrichir', p_t2:'Tâche 2 · Annoter',
   cov_target:'Couverture de l’échantillon de 50 %', verdicts:'Verdicts', no_reasons:'Raisons des « Non »', by_group:'Par groupe', by_file:'Par fichier source',
   g_author_passages:'Passages d’auteurs', g_codeswitch:'Alternance codique', g_monolingual:'Lignes monolingues',
-  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', download:'Télécharger', exp_pdfs:'Ajout des PDF à l’export : {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · un dossier par ANN',
+  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', font:'Police', download:'Télécharger', exp_pdfs:'Ajout des PDF à l’export : {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · un dossier par ANN',
   pack_prog:'Avancement par lot', changes:'Proposé → annotateur (modifiés)', confirmed_share:'Confirmés', agreement:'Accord',
   fleiss:'κ de Fleiss sur les {n} unités communes ({r} réponses)', cohen:'κ de Cohen par paire (unités partagées par deux lots)',
   disputed:'Unités en désaccord (accord inférieur à 75 %)', none_yet:'Pas encore de réponses.', pair:'Paire', units:'unités',
@@ -153,6 +153,22 @@ Object.assign(I18N.fr, {
 
 /* ───────── shared helpers ───────── */
 const SENTS = ['positive','negative','neutral'];
+/* Wolofal font: Harmattan by default; the choice is kept per browser and applies to every page */
+const WOL_FONTS = [['harmattan', 'Harmattan'], ['scheherazade', 'Scheherazade New'], ['naskh', 'Noto Naskh Arabic']];
+const WOL_FAMILY = {harmattan:'Harmattan', scheherazade:'Scheherazade New', naskh:'Noto Naskh Arabic'};
+const wolFont = () => { const f = store.get('wol_font'); return WOL_FAMILY[f] ? f : 'harmattan'; };
+function applyWolFont(f){
+  if (!WOL_FAMILY[f]) f = 'harmattan';
+  if (f === 'harmattan') document.documentElement.removeAttribute('data-wolfont'); else document.documentElement.setAttribute('data-wolfont', f);
+  $$('.fontsw button').forEach(b => { b.classList.toggle('on', b.dataset.wolfont === f); b.setAttribute('aria-pressed', b.dataset.wolfont === f); });
+}
+const fontSwitch = () => `<div class="fontsw" role="group" aria-label="${esc(t('font'))}"><span>${esc(t('font'))}</span>${WOL_FONTS.map(([k, n]) =>
+  `<button type="button" data-wolfont="${k}" class="${wolFont() === k ? 'on' : ''}" aria-pressed="${wolFont() === k}"><b style="font-family:'${n}',serif">ࣅݑ</b> ${n}</button>`).join('')}</div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-wolfont]'); if (!b) return;
+  e.stopPropagation(); store.set('wol_font', b.dataset.wolfont); applyWolFont(b.dataset.wolfont);
+}, true);
+applyWolFont(wolFont());
 const REASONS = ['arabic','other_lang','latin','ocr','incomplete','other'];
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const fmtN = n => Number(n || 0).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB');
@@ -227,7 +243,7 @@ async function renderT0(){
         ${c.done === items.length ? `<div class="msg ok">${esc(t('t0_done'))} ${esc(t('t0_unlocked'))}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn sm primary" href="#/t1">${esc(t('open_t1'))}</a><a class="btn sm primary" href="#/t2">${esc(t('open_t2'))}</a></div></div>` : ''}
         <div class="item-meta"><code class="k">${esc(it.file.split('/').pop())} · ${esc(t('row'))} ${it.row}</code>
-          ${it.work ? `<span class="pill t">${esc(it.work)}</span>` : ''}${it.author ? `<span class="pill t">${esc(it.author)}</span>` : ''}</div>
+          ${it.work ? `<span class="pill t">${esc(it.work)}</span>` : ''}${it.author ? `<span class="pill t">${esc(it.author)}</span>` : ''}${fontSwitch()}</div>
         <div class="ajm ${it.text.length > 300 ? 'long' : ''}" lang="wo-Arab">${esc(it.text)}</div>
         <div class="q">${esc(t('t0_q'))}</div>
         <div class="yn"><button type="button" class="yes ${d.verdict === 'yes' ? 'sel' : ''}" data-v="yes">${esc(t('yes_wol'))}</button>
@@ -308,7 +324,7 @@ async function renderT2(){
     <div class="wrap ws-body"><div class="work">
       <div class="item">
         ${dn === items.length ? `<div class="msg ok">${esc(t('t2_done'))}</div>` : ''}
-        <div class="item-meta"><code class="k">${esc(it.unit_id)}</code>${it.common ? `<span class="pill t">${esc(t('t2_common'))}</span>` : ''}</div>
+        <div class="item-meta"><code class="k">${esc(it.unit_id)}</code>${it.common ? `<span class="pill t">${esc(t('t2_common'))}</span>` : ''}${fontSwitch()}</div>
 
         <div class="step"><span class="step-n">1</span><h3>${esc(t('t2_s1'))}</h3></div>
         <label>${esc(t('ctx_fr'))}</label>
@@ -428,7 +444,7 @@ async function renderT1(){
       <form id="t1form" autocomplete="off">
         <div class="kicker">${esc(t('t1_optB'))} · ${ps.length} / ${target} ${editing ? '· ' + esc(t('t1_edit')) : ''}</div>
         ${!editing && ps.length >= target ? `<div class="msg ok">${esc(t('t1_pass_full'))}</div>` : `
-        <div class="field"><label for="t1p">${esc(t('t1_passage'))}</label>
+        <div class="field"><div class="field-head"><label for="t1p">${esc(t('t1_passage'))}</label>${fontSwitch()}</div>
           <textarea id="t1p" class="ajami-in" dir="rtl" lang="wo-Arab" required>${esc(f.wolofal_passage || '')}</textarea>
           <div class="wc ${wc ? (ok ? 'ok' : 'bad') : ''}" id="t1wc">${esc(t('t1_wc', {n:wc}))} · ${esc(ok ? t('t1_wc_ok') : t('t1_wc_bad'))}</div></div>
         <div class="field"><label for="t1ref">${esc(t('t1_ref'))} <span class="hint">${esc(t('required'))}</span></label>
