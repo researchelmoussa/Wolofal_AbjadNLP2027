@@ -361,6 +361,7 @@ pre.invite{white-space:pre-wrap;background:var(--sand);border-radius:12px;paddin
       </div>
       <div class="toolbar" style="margin:0">
         <button class="btn" type="button" id="pwBtn" data-i18n="btn_pw"></button>
+        <button class="btn" type="button" id="remindBtn" data-i18n="btn_remind"></button>
         <button class="btn" type="button" id="csvBtn" data-i18n="btn_csv"></button>
         <button class="btn" type="button" id="bulkBtn" data-i18n="btn_bulk"></button>
         <button class="btn gold" type="button" id="addBtn" data-i18n="btn_add"></button>
@@ -781,6 +782,7 @@ async function renderAdmin(){
   $('#bulkBtn').addEventListener('click', () => { $('#bulkText').value = ''; showMsg($('#bulkMsg')); $('#dlgBulk').showModal(); });
   $('#csvBtn').addEventListener('click', exportCsv);
   $('#pwBtn').addEventListener('click', () => { $('#pwForm').reset(); showMsg($('#pwMsg')); $('#dlgPw').showModal(); });
+  $('#remindBtn').addEventListener('click', () => openReminder(students.filter(s => s.active && TASKS.some(k => (s.tasks || []).includes(k) && statusOf(s, k) !== 'completed'))));
   $('#rows').addEventListener('click', onRowClick);
   $('#rows').addEventListener('change', onStatusChange);
   redraw = () => { drawStats(); drawRows(); };
@@ -850,6 +852,7 @@ function drawRows(){
       ${TASKS.map((k, i) => statusCell(s, k, i === 0)).join('')}
       <td><div class="actions">
         <button class="btn sm" data-act="invite" type="button">${esc(t('act_invite'))}</button>
+        <button class="btn sm" data-act="remind" type="button">${esc(t('act_remind'))}</button>
         <button class="btn sm" data-act="copy" type="button">${esc(t('act_copy'))}</button>
         <button class="btn sm" data-act="edit" type="button">${esc(t('act_edit'))}</button>
         <button class="btn sm" data-act="regen" type="button">${esc(t('act_regen'))}</button>
@@ -874,6 +877,7 @@ async function onRowClick(e){
   const act = b.dataset.act;
   if (act === 'copy') return copy(s.code, t('toast_copied'));
   if (act === 'invite') return openInvite(s);
+  if (act === 'remind') return openReminder([s]);
   if (act === 'edit') return openStudent(s);
   if (act === 'regen') {
     if (!confirm(t('confirm_regen', {email:s.email}))) return;

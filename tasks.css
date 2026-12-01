@@ -110,3 +110,5 @@ textarea.ajami-in{direction:rtl;font-family:var(--wol-font);font-size:calc(var(-
 .step h3{margin:0;font-size:1.05rem}
 .step-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--deep);color:#fff;font-weight:700;font-size:.85rem;flex:none}
 .fr-src{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:1.02rem;color:var(--ink)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 span{background:var(--sand);border:1px solid #ecdfc4;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:700;color:var(--deep)}

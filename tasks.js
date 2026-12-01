@@ -66,7 +66,7 @@ Object.assign(I18N.en, {
   p_t0:'Task 0 · Verify', p_t1:'Task 1 · Augment', p_t2:'Task 2 · Annotate',
   cov_target:'Coverage of the 50 % sample', verdicts:'Verdicts', no_reasons:'Reasons for “No”', by_group:'By group', by_file:'By source file',
   g_author_passages:'Author passages', g_codeswitch:'Code-switched', g_monolingual:'Monolingual lines',
-  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', font:'Font', download:'Download', exp_pdfs:'Adding PDFs to the export: {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · one folder per ANN',
+  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', font:'Font', download:'Download', btn_remind:'🔔 Remind late students', act_remind:'Remind', rem_title_one:'Reminder for {name}', rem_title_many:'Reminder for {n} students', rem_days:'{n} day(s) left before the end (Sunday 6 December 2026, 23:59).', rem_last:'Last day: the collection closes tonight at 23:59.', rem_over:'The deadline (6 December 2026, 23:59) has passed.', rem_to:'To ({n} students who have not finished all their tasks)', rem_mail_bcc:'Open in email app (BCC {n})', rem_copy_to:'Copy the addresses', rem_none:'Every active student has finished their tasks.', toast_rem:'Reminder copied', toast_rem_to:'Addresses copied', exp_pdfs:'Adding PDFs to the export: {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · one folder per ANN',
   pack_prog:'Progress per pack', changes:'Proposed → annotator (changed)', confirmed_share:'Confirmed', agreement:'Agreement',
   fleiss:'Fleiss κ on the {n} common units ({r} answers)', cohen:'Cohen κ per pair (units shared by two packs)',
   disputed:'Disputed units (agreement below 75 %)', none_yet:'No answers yet.', pair:'Pair', units:'units',
@@ -139,7 +139,7 @@ Object.assign(I18N.fr, {
   p_t0:'Tâche 0 · Vérifier', p_t1:'Tâche 1 · Enrichir', p_t2:'Tâche 2 · Annoter',
   cov_target:'Couverture de l’échantillon de 50 %', verdicts:'Verdicts', no_reasons:'Raisons des « Non »', by_group:'Par groupe', by_file:'Par fichier source',
   g_author_passages:'Passages d’auteurs', g_codeswitch:'Alternance codique', g_monolingual:'Lignes monolingues',
-  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', font:'Police', download:'Télécharger', exp_pdfs:'Ajout des PDF à l’export : {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · un dossier par ANN',
+  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', font:'Police', download:'Télécharger', btn_remind:'🔔 Relancer les retardataires', act_remind:'Relancer', rem_title_one:'Relance pour {name}', rem_title_many:'Relance pour {n} étudiants', rem_days:'Encore {n} jour(s) avant la fin (dimanche 6 décembre 2026, 23h59).', rem_last:'Dernier jour : la collecte se termine ce soir à 23h59.', rem_over:'La date limite (6 décembre 2026, 23h59) est dépassée.', rem_to:'Destinataires ({n} étudiants qui n’ont pas terminé toutes leurs tâches)', rem_mail_bcc:'Ouvrir dans la messagerie (Cci {n})', rem_copy_to:'Copier les adresses', rem_none:'Tous les étudiants actifs ont terminé leurs tâches.', toast_rem:'Relance copiée', toast_rem_to:'Adresses copiées', exp_pdfs:'Ajout des PDF à l’export : {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · un dossier par ANN',
   pack_prog:'Avancement par lot', changes:'Proposé → annotateur (modifiés)', confirmed_share:'Confirmés', agreement:'Accord',
   fleiss:'κ de Fleiss sur les {n} unités communes ({r} réponses)', cohen:'κ de Cohen par paire (unités partagées par deux lots)',
   disputed:'Unités en désaccord (accord inférieur à 75 %)', none_yet:'Pas encore de réponses.', pair:'Paire', units:'unités',
@@ -684,6 +684,84 @@ async function exportTask(task, kind){
     if (x.files.length === 1) return download(`wolofal-abjadnlp2027-${task}-${stamp()}.csv`, new Blob([x.files[0].text], {type:'text/csv'}));
     download(`wolofal-abjadnlp2027-${task}-${task === 'T1' ? 'csv-pdfs' : 'csv'}-${stamp()}.zip`, zip(x.files));
   } catch (e) { toast(e.message); }
+}
+
+/* ───────── admin: reminder before the deadline (like the invitation) ───────── */
+const DEADLINE = new Date('2026-12-06T23:59:00Z');   // Sunday 6 December 2026, 23:59 (Dakar time, GMT)
+function daysLeft(now = new Date()){
+  const ms = DEADLINE - now;
+  return ms <= 0 ? -1 : Math.floor(ms / 86400000);
+}
+const remText = {
+  fr:{subj:n => n < 0 ? 'AbjadNLP 2027 · Wolofal : la collecte est terminée' : n === 0 ? 'AbjadNLP 2027 · Wolofal : dernier jour pour finaliser vos tâches' : `AbjadNLP 2027 · Wolofal : encore ${n} jour${n > 1 ? 's' : ''} pour finaliser vos tâches`,
+      left:n => n < 0 ? 'La date limite (dimanche 6 décembre 2026 à 23h59) est dépassée.' : n === 0 ? 'C’est le dernier jour : la collecte se termine ce soir, dimanche 6 décembre 2026 à 23h59.' : `Il reste encore ${n} jour${n > 1 ? 's' : ''} avant la fin de la collecte (fin prévue le dimanche 6 décembre 2026 à 23h59).`,
+      hello:'Bonjour', all:'à toutes et à tous', intro:'Petit rappel pour la collecte de données Wolofal d’AbjadNLP 2027.',
+      yours:'Votre avancement :', t0:'Tâche 0 · Vérifier', t1:'Tâche 1 · Enrichir', t2:'Tâche 2 · Annoter', locked:'se débloque après la tâche 0', done:'terminée ✓',
+      pdfs:'PDF', pass:'passages', ask:'Merci de compléter vos trois tâches avant la date limite. Vos réponses sont enregistrées au fur et à mesure : vous pouvez reprendre là où vous vous êtes arrêté·e.',
+      askAll:'Merci de compléter vos trois tâches avant la date limite : vérification (tâche 0), puis enrichissement (tâche 1) et annotation (tâche 2), qui se débloquent automatiquement après la tâche 0. Vos réponses sont enregistrées au fur et à mesure.',
+      portal:'Portail', code:'Votre code d’identification', sign:'Merci pour votre contribution !\nL’équipe AbjadNLP 2027 · Wolofal', q:'Une question ? Écrivez à research@elmoussa.ch.'},
+  en:{subj:n => n < 0 ? 'AbjadNLP 2027 · Wolofal: the collection has ended' : n === 0 ? 'AbjadNLP 2027 · Wolofal: last day to finish your tasks' : `AbjadNLP 2027 · Wolofal: ${n} day${n > 1 ? 's' : ''} left to finish your tasks`,
+      left:n => n < 0 ? 'The deadline (Sunday 6 December 2026, 23:59) has passed.' : n === 0 ? 'Today is the last day: the collection closes tonight, Sunday 6 December 2026 at 23:59.' : `There ${n > 1 ? 'are' : 'is'} still ${n} day${n > 1 ? 's' : ''} left before the collection closes (Sunday 6 December 2026 at 23:59).`,
+      hello:'Dear', all:'all', intro:'A quick reminder about the AbjadNLP 2027 Wolofal data collection.',
+      yours:'Your progress:', t0:'Task 0 · Verify', t1:'Task 1 · Augment', t2:'Task 2 · Annotate', locked:'unlocks after Task 0', done:'completed ✓',
+      pdfs:'PDFs', pass:'passages', ask:'Please finish your three tasks before the deadline. Your answers are saved as you go, so you can pick up where you left off.',
+      askAll:'Please finish your three tasks before the deadline: verification (Task 0), then augmentation (Task 1) and annotation (Task 2), which unlock automatically after Task 0. Your answers are saved as you go.',
+      portal:'Portal', code:'Your identification code', sign:'Thank you for your contribution!\nThe AbjadNLP 2027 · Wolofal team', q:'Any question? Write to research@elmoussa.ch.'}
+};
+function reminderText(l, list, stats, n){
+  const R = remText[l], one = list.length === 1 ? list[0] : null;
+  const head = one ? `${R.hello} ${(one.full_name || '').trim().split(/\s+/)[0] || ''},` : (l === 'fr' ? `${R.hello} ${R.all},` : `${R.hello} ${R.all},`);
+  let body = `${head}\n\n${R.intro} ${R.left(n)}\n\n`;
+  if (one) {
+    const st = (stats || []).find(x => x.id === one.id), p = k => st ? st[k] : null, done = k => (one.task_status || {})[k] === 'completed';
+    const line = (k, txt) => (one.tasks || []).includes(k) ? `• ${R['t' + k.slice(1)]} : ${done(k) ? R.done : txt}\n` : '';
+    const unlocked = done('T0') || !(one.tasks || []).includes('T0');
+    body += `${R.yours}\n`
+      + line('T0', p('T0') ? `${p('T0').done} / ${p('T0').total} (${pct(p('T0').done, p('T0').total)} %)` : '—')
+      + line('T1', !unlocked ? R.locked : p('T1') ? `${p('T1').pdfs ?? 0} ${R.pdfs} · ${p('T1').done} / ${p('T1').total} ${R.pass}` : '—')
+      + line('T2', !unlocked ? R.locked : p('T2') ? `${p('T2').done} / ${p('T2').total} (${pct(p('T2').done, p('T2').total)} %)` : '—')
+      + `\n${R.ask}\n\n${R.portal} : ${portalUrl()}\n${R.code} : ${one.code}\n\n`;
+  } else {
+    body += `${R.askAll}\n\n${R.portal} : ${portalUrl()}\n\n`;
+  }
+  return (body + `${R.q}\n\n${R.sign}`).replace(/ : /g, l === 'fr' ? ' : ' : ': ');
+}
+async function openReminder(list){
+  if (!list.length) return toast(t('rem_none'));
+  let stats = null;
+  try { stats = (await adminCall('abjad_admin_task_stats', {})).students; } catch {}
+  const n = daysLeft();
+  let dlg = $('#dlgRemind');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'dlgRemind';
+    dlg.innerHTML = `<form method="dialog"><h2 id="remTitle"></h2><p class="hint" id="remSub" style="margin-top:-6px"></p>
+      <div class="checks" style="margin-bottom:10px"><span class="hint" id="remLangLbl"></span>
+        <label><input type="radio" name="remLang" value="fr"> Français</label><label><input type="radio" name="remLang" value="en"> English</label></div>
+      <div class="field" id="remToWrap"><label id="remToLbl"></label><div class="chips2" id="remTo"></div></div>
+      <pre class="invite" id="remText"></pre>
+      <div class="dlg-actions"><button class="btn" value="close" id="remClose"></button><button class="btn" type="button" id="remCopyTo"></button>
+        <a class="btn" id="remMail" href="#"></a><button class="btn primary" type="button" id="remCopy"></button></div></form>`;
+    document.body.appendChild(dlg);
+  }
+  const emails = list.map(s => s.email).join(', ');
+  const fill = l => {
+    const txt = reminderText(l, list, stats, n), subj = remText[l].subj(n);
+    $('#remText').textContent = txt;
+    const to = list.length === 1 ? encodeURIComponent(list[0].email) : '';
+    $('#remMail').href = `mailto:${to}?${list.length > 1 ? 'bcc=' + encodeURIComponent(list.map(s => s.email).join(',')) + '&' : ''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
+    $('#remCopy').onclick = () => copy(txt, t('toast_rem'));
+  };
+  $('#remTitle').textContent = list.length === 1 ? t('rem_title_one', {name:list[0].full_name || list[0].email}) : t('rem_title_many', {n:list.length});
+  $('#remSub').textContent = n < 0 ? t('rem_over') : n === 0 ? t('rem_last') : t('rem_days', {n});
+  $('#remLangLbl').textContent = t('inv_lang'); $('#remToLbl').textContent = t('rem_to', {n:list.length});
+  $('#remTo').innerHTML = list.map(s => `<span>${esc(s.full_name || s.email)}</span>`).join('');
+  $('#remToWrap').classList.toggle('hidden', list.length === 1);
+  $('#remClose').textContent = t('close'); $('#remMail').textContent = list.length > 1 ? t('rem_mail_bcc', {n:list.length}) : t('inv_mail');
+  $('#remCopy').textContent = t('inv_copy'); $('#remCopyTo').textContent = t('rem_copy_to');
+  $('#remCopyTo').classList.toggle('hidden', list.length === 1); $('#remCopyTo').onclick = () => copy(emails, t('toast_rem_to'));
+  $$('input[name=remLang]', dlg).forEach(r => { r.checked = r.value === lang; r.onchange = () => fill(r.value); });
+  fill(lang);
+  dlg.showModal();
 }
 
 /* ───────── admin: shared shell ───────── */
