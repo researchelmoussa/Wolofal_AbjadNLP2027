@@ -25,8 +25,13 @@
 @media(max-width:560px){.item{padding:18px}}
 .item-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
 .item-meta code.k{font-size:.72rem;white-space:normal;word-break:break-all}
-.ajm{direction:rtl;font-family:"Noto Kufi Arabic",sans-serif;font-size:1.45rem;line-height:2.15;color:var(--deep2);background:var(--sand);border:1px solid #ecdfc4;border-radius:16px;padding:20px 22px;margin-bottom:18px;text-align:right;overflow-wrap:anywhere}
-.ajm.long{font-size:1.15rem}
+/* Wolofal text: Harmattan by default, Scheherazade New or Noto Naskh Arabic on request (html[data-wolfont]) */
+:root{--wol-font:"Harmattan","Scheherazade New","Noto Naskh Arabic",serif;--wol-size:1.75rem;--wol-lh:2.15}
+html[data-wolfont="scheherazade"]{--wol-font:"Scheherazade New","Harmattan",serif;--wol-size:1.85rem;--wol-lh:2.25}
+html[data-wolfont="naskh"]{--wol-font:"Noto Naskh Arabic","Harmattan",serif;--wol-size:1.5rem;--wol-lh:2.1}
+[lang="wo-Arab"]{font-family:var(--wol-font)}
+.ajm{direction:rtl;font-family:var(--wol-font);font-size:var(--wol-size);line-height:var(--wol-lh);color:var(--deep2);background:var(--sand);border:1px solid #ecdfc4;border-radius:16px;padding:20px 22px;margin-bottom:18px;text-align:right;overflow-wrap:anywhere}
+.ajm.long{font-size:calc(var(--wol-size) * .8)}
 .q{font-weight:700;color:var(--deep);margin:4px 0 12px}
 .yn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:14px}
 .yn button{font:inherit;font-weight:700;font-size:1rem;padding:15px;border-radius:14px;border:2px solid var(--line);background:#fff;cursor:pointer;color:var(--deep)}
@@ -58,7 +63,15 @@ details.ctx dd[dir=rtl]{font-family:"Noto Kufi Arabic",sans-serif}
 .ref span{color:var(--muted)}
 .wc{font-size:.78rem;font-weight:700;margin-top:6px}
 .wc.ok{color:var(--teal)} .wc.bad{color:var(--ruby)}
-textarea.ajami-in{direction:rtl;font-family:"Noto Kufi Arabic",sans-serif;font-size:1.05rem;min-height:170px;line-height:1.9}
+textarea.ajami-in{direction:rtl;font-family:var(--wol-font);font-size:calc(var(--wol-size) * .78);min-height:170px;line-height:var(--wol-lh)}
+.fontsw{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;background:#eef3f2;border-radius:11px;padding:3px;margin-left:auto;max-width:100%}
+.fontsw span{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 6px}
+.fontsw button{border:0;background:transparent;font:inherit;font-size:.8rem;font-weight:700;color:#4e5e60;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.fontsw button b{font-weight:400;font-size:1.15rem;margin-right:4px;line-height:1}
+.fontsw button.on{background:var(--deep);color:#fff}
+.field-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:.35em}
+.field-head label{margin:0}
+@media(max-width:700px){.fontsw{margin-left:0;width:100%}.fontsw button{flex:1 1 auto;padding:6px}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:560px){.grid2{grid-template-columns:1fr}}
 .dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
@@ -97,3 +110,5 @@ textarea.ajami-in{direction:rtl;font-family:"Noto Kufi Arabic",sans-serif;font-s
 .step h3{margin:0;font-size:1.05rem}
 .step-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:99px;background:var(--deep);color:#fff;font-weight:700;font-size:.85rem;flex:none}
 .fr-src{background:#fff;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:14px 16px;margin-bottom:14px;font-size:1.02rem;color:var(--ink)}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 span{background:var(--sand);border:1px solid #ecdfc4;border-radius:99px;padding:4px 10px;font-size:.78rem;font-weight:700;color:var(--deep)}

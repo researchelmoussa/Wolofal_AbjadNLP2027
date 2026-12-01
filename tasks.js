@@ -66,7 +66,7 @@ Object.assign(I18N.en, {
   p_t0:'Task 0 · Verify', p_t1:'Task 1 · Augment', p_t2:'Task 2 · Annotate',
   cov_target:'Coverage of the 50 % sample', verdicts:'Verdicts', no_reasons:'Reasons for “No”', by_group:'By group', by_file:'By source file',
   g_author_passages:'Author passages', g_codeswitch:'Code-switched', g_monolingual:'Monolingual lines',
-  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', download:'Download',
+  per_author:'Passages per author', by_source:'By source', words_total:'{n} words in total', pdf_per_author:'PDFs per author (max 20)', tr_fixed:'Corrected by the annotator', pdf_list:'Uploaded PDFs', pdf_total:'{n} PDFs · {s}', font:'Font', download:'Download', btn_remind:'🔔 Remind late students', act_remind:'Remind', rem_title_one:'Reminder for {name}', rem_title_many:'Reminder for {n} students', rem_days:'{n} day(s) left before the end (Sunday 6 December 2026, 23:59).', rem_last:'Last day: the collection closes tonight at 23:59.', rem_over:'The deadline (6 December 2026, 23:59) has passed.', rem_to:'To ({n} students who have not finished all their tasks)', rem_mail_bcc:'Open in email app (BCC {n})', rem_copy_to:'Copy the addresses', rem_none:'Every active student has finished their tasks.', toast_rem:'Reminder copied', toast_rem_to:'Addresses copied', exp_pdfs:'Adding PDFs to the export: {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · one folder per ANN',
   pack_prog:'Progress per pack', changes:'Proposed → annotator (changed)', confirmed_share:'Confirmed', agreement:'Agreement',
   fleiss:'Fleiss κ on the {n} common units ({r} answers)', cohen:'Cohen κ per pair (units shared by two packs)',
   disputed:'Disputed units (agreement below 75 %)', none_yet:'No answers yet.', pair:'Pair', units:'units',
@@ -139,7 +139,7 @@ Object.assign(I18N.fr, {
   p_t0:'Tâche 0 · Vérifier', p_t1:'Tâche 1 · Enrichir', p_t2:'Tâche 2 · Annoter',
   cov_target:'Couverture de l’échantillon de 50 %', verdicts:'Verdicts', no_reasons:'Raisons des « Non »', by_group:'Par groupe', by_file:'Par fichier source',
   g_author_passages:'Passages d’auteurs', g_codeswitch:'Alternance codique', g_monolingual:'Lignes monolingues',
-  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', download:'Télécharger',
+  per_author:'Passages par auteur', by_source:'Par source', words_total:'{n} mots au total', pdf_per_author:'PDF par auteur (max 20)', tr_fixed:'Corrigées par l’annotateur', pdf_list:'PDF déposés', pdf_total:'{n} PDF · {s}', font:'Police', download:'Télécharger', btn_remind:'🔔 Relancer les retardataires', act_remind:'Relancer', rem_title_one:'Relance pour {name}', rem_title_many:'Relance pour {n} étudiants', rem_days:'Encore {n} jour(s) avant la fin (dimanche 6 décembre 2026, 23h59).', rem_last:'Dernier jour : la collecte se termine ce soir à 23h59.', rem_over:'La date limite (6 décembre 2026, 23h59) est dépassée.', rem_to:'Destinataires ({n} étudiants qui n’ont pas terminé toutes leurs tâches)', rem_mail_bcc:'Ouvrir dans la messagerie (Cci {n})', rem_copy_to:'Copier les adresses', rem_none:'Tous les étudiants actifs ont terminé leurs tâches.', toast_rem:'Relance copiée', toast_rem_to:'Adresses copiées', exp_pdfs:'Ajout des PDF à l’export : {i} / {n}…', exp_pdfs_btn:'⬇ ZIP · un dossier par ANN',
   pack_prog:'Avancement par lot', changes:'Proposé → annotateur (modifiés)', confirmed_share:'Confirmés', agreement:'Accord',
   fleiss:'κ de Fleiss sur les {n} unités communes ({r} réponses)', cohen:'κ de Cohen par paire (unités partagées par deux lots)',
   disputed:'Unités en désaccord (accord inférieur à 75 %)', none_yet:'Pas encore de réponses.', pair:'Paire', units:'unités',
@@ -153,6 +153,22 @@ Object.assign(I18N.fr, {
 
 /* ───────── shared helpers ───────── */
 const SENTS = ['positive','negative','neutral'];
+/* Wolofal font: Harmattan by default; the choice is kept per browser and applies to every page */
+const WOL_FONTS = [['harmattan', 'Harmattan'], ['scheherazade', 'Scheherazade New'], ['naskh', 'Noto Naskh Arabic']];
+const WOL_FAMILY = {harmattan:'Harmattan', scheherazade:'Scheherazade New', naskh:'Noto Naskh Arabic'};
+const wolFont = () => { const f = store.get('wol_font'); return WOL_FAMILY[f] ? f : 'harmattan'; };
+function applyWolFont(f){
+  if (!WOL_FAMILY[f]) f = 'harmattan';
+  if (f === 'harmattan') document.documentElement.removeAttribute('data-wolfont'); else document.documentElement.setAttribute('data-wolfont', f);
+  $$('.fontsw button').forEach(b => { b.classList.toggle('on', b.dataset.wolfont === f); b.setAttribute('aria-pressed', b.dataset.wolfont === f); });
+}
+const fontSwitch = () => `<div class="fontsw" role="group" aria-label="${esc(t('font'))}"><span>${esc(t('font'))}</span>${WOL_FONTS.map(([k, n]) =>
+  `<button type="button" data-wolfont="${k}" class="${wolFont() === k ? 'on' : ''}" aria-pressed="${wolFont() === k}"><b style="font-family:'${n}',serif">ࣅݑ</b> ${n}</button>`).join('')}</div>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-wolfont]'); if (!b) return;
+  e.stopPropagation(); store.set('wol_font', b.dataset.wolfont); applyWolFont(b.dataset.wolfont);
+}, true);
+applyWolFont(wolFont());
 const REASONS = ['arabic','other_lang','latin','ocr','incomplete','other'];
 const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 const fmtN = n => Number(n || 0).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB');
@@ -227,7 +243,7 @@ async function renderT0(){
         ${c.done === items.length ? `<div class="msg ok">${esc(t('t0_done'))} ${esc(t('t0_unlocked'))}
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><a class="btn sm primary" href="#/t1">${esc(t('open_t1'))}</a><a class="btn sm primary" href="#/t2">${esc(t('open_t2'))}</a></div></div>` : ''}
         <div class="item-meta"><code class="k">${esc(it.file.split('/').pop())} · ${esc(t('row'))} ${it.row}</code>
-          ${it.work ? `<span class="pill t">${esc(it.work)}</span>` : ''}${it.author ? `<span class="pill t">${esc(it.author)}</span>` : ''}</div>
+          ${it.work ? `<span class="pill t">${esc(it.work)}</span>` : ''}${it.author ? `<span class="pill t">${esc(it.author)}</span>` : ''}${fontSwitch()}</div>
         <div class="ajm ${it.text.length > 300 ? 'long' : ''}" lang="wo-Arab">${esc(it.text)}</div>
         <div class="q">${esc(t('t0_q'))}</div>
         <div class="yn"><button type="button" class="yes ${d.verdict === 'yes' ? 'sel' : ''}" data-v="yes">${esc(t('yes_wol'))}</button>
@@ -308,7 +324,7 @@ async function renderT2(){
     <div class="wrap ws-body"><div class="work">
       <div class="item">
         ${dn === items.length ? `<div class="msg ok">${esc(t('t2_done'))}</div>` : ''}
-        <div class="item-meta"><code class="k">${esc(it.unit_id)}</code>${it.common ? `<span class="pill t">${esc(t('t2_common'))}</span>` : ''}</div>
+        <div class="item-meta"><code class="k">${esc(it.unit_id)}</code>${it.common ? `<span class="pill t">${esc(t('t2_common'))}</span>` : ''}${fontSwitch()}</div>
 
         <div class="step"><span class="step-n">1</span><h3>${esc(t('t2_s1'))}</h3></div>
         <label>${esc(t('ctx_fr'))}</label>
@@ -428,7 +444,7 @@ async function renderT1(){
       <form id="t1form" autocomplete="off">
         <div class="kicker">${esc(t('t1_optB'))} · ${ps.length} / ${target} ${editing ? '· ' + esc(t('t1_edit')) : ''}</div>
         ${!editing && ps.length >= target ? `<div class="msg ok">${esc(t('t1_pass_full'))}</div>` : `
-        <div class="field"><label for="t1p">${esc(t('t1_passage'))}</label>
+        <div class="field"><div class="field-head"><label for="t1p">${esc(t('t1_passage'))}</label>${fontSwitch()}</div>
           <textarea id="t1p" class="ajami-in" dir="rtl" lang="wo-Arab" required>${esc(f.wolofal_passage || '')}</textarea>
           <div class="wc ${wc ? (ok ? 'ok' : 'bad') : ''}" id="t1wc">${esc(t('t1_wc', {n:wc}))} · ${esc(ok ? t('t1_wc_ok') : t('t1_wc_bad'))}</div></div>
         <div class="field"><label for="t1ref">${esc(t('t1_ref'))} <span class="hint">${esc(t('required'))}</span></label>
@@ -570,11 +586,11 @@ function download(name, blob){
 }
 const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function zip(files){ // [{name, text}] → Blob (stored, no compression; UTF-8 names)
+function zip(files){ // [{name, text} | {name, bytes}] → Blob (stored, no compression; UTF-8 names)
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
   for (const f of files) {
-    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const name = enc.encode(f.name), data = f.bytes || enc.encode(f.text), crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30));
     [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
       .forEach(([o, v, s]) => s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
@@ -593,7 +609,7 @@ const REASON_EN = {arabic:'Arabic, not Wolof', other_lang:'Another language', la
 const stamp = () => new Date().toISOString().slice(0, 10);
 const base = p => p.split('/').pop();
 
-async function buildExport(task){
+async function buildExport(task, opts = {}){
   const raw = await adminCall('abjad_admin_export', {p_task:task});
   if (task === 'T0') {
     const extra = ['verified', 'verified_why', 'verified_by', 'verified_at', 'in_verification_sample'];
@@ -611,10 +627,21 @@ async function buildExport(task){
     const rows = raw.map(p => { seq[p.author_id] = (seq[p.author_id] || 0) + 1;
       return {...p, annotator_id:p.ann_id, passage_id:`${p.author_id}_P${String(seq[p.author_id]).padStart(3, '0')}`}; });
     const pdfs = await adminCall('abjad_admin_t1_pdfs', {});
-    const ph = ['pdf_id','annotator_id','author_id','author_name','student','file_name','size_bytes','uploaded_at'];
-    const prow = pdfs.map(f => ({pdf_id:f.id, annotator_id:f.ann_id, author_id:f.author_id, author_name:f.author_name, student:f.student, file_name:f.file_name, size_bytes:f.size_bytes, uploaded_at:f.created_at}));
-    return {files:[{name:'T1_augment/stream_a_author_passages.csv', text:toCsv(header, rows)}, {name:'T1_augment/pdf_uploads.csv', text:toCsv(ph, prow)}],
-      json:{passages:rows.map(r => Object.fromEntries(header.map(h => [h, r[h]]))), pdfs:prow}};
+    const ph = ['pdf_id','annotator_id','author_id','author_name','student','file_name','size_bytes','uploaded_at','zip_path'];
+    const safe = n => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').slice(0, 150);
+    const zipPath = f => `T1_augment/pdfs/${f.ann_id}/${String(f.id).padStart(4, '0')}_${safe(f.file_name)}`;
+    const prow = pdfs.map(f => ({pdf_id:f.id, annotator_id:f.ann_id, author_id:f.author_id, author_name:f.author_name, student:f.student, file_name:f.file_name, size_bytes:f.size_bytes, uploaded_at:f.created_at, zip_path:zipPath(f)}));
+    const files = [{name:'T1_augment/stream_a_author_passages.csv', text:toCsv(header, rows)}, {name:'T1_augment/pdf_uploads.csv', text:toCsv(ph, prow)}];
+    if (opts.pdfs) {
+      const token = store.get('wol_admin');
+      for (const [k, f] of pdfs.entries()) {
+        toast(t('exp_pdfs', {i:k + 1, n:pdfs.length}));
+        const {url} = await pdfCall({action:'sign', token, id:f.id});
+        const r = await fetch(url); if (!r.ok) throw new Error(`${f.file_name}: ${r.status}`);
+        files.push({name:zipPath(f), bytes:new Uint8Array(await r.arrayBuffer())});
+      }
+    }
+    return {files, json:{passages:rows.map(r => Object.fromEntries(header.map(h => [h, r[h]]))), pdfs:prow}};
   }
   // T2
   const TR = {}; (await adminCall('abjad_admin_t2_translations', {})).forEach(x => TR[x.u + '|' + x.a] = x);
@@ -649,14 +676,92 @@ async function exportTask(task, kind){
   try {
     if (task === 'ALL') {
       const all = [];
-      for (const k of ['T0', 'T1', 'T2']) { const x = await buildExport(k); all.push(...x.files, {name:`json/${k}.json`, text:JSON.stringify(x.json, null, 1)}); }
+      for (const k of ['T0', 'T1', 'T2']) { const x = await buildExport(k, {pdfs:true}); all.push(...x.files, {name:`json/${k}.json`, text:JSON.stringify(x.json, null, 1)}); }
       return download(`wolofal-abjadnlp2027-all-tasks-${stamp()}.zip`, zip(all));
     }
-    const x = await buildExport(task);
+    const x = await buildExport(task, {pdfs:kind !== 'json'});
     if (kind === 'json') return download(`wolofal-abjadnlp2027-${task}-${stamp()}.json`, new Blob([JSON.stringify(x.json, null, 1)], {type:'application/json'}));
     if (x.files.length === 1) return download(`wolofal-abjadnlp2027-${task}-${stamp()}.csv`, new Blob([x.files[0].text], {type:'text/csv'}));
-    download(`wolofal-abjadnlp2027-${task}-csv-${stamp()}.zip`, zip(x.files));
+    download(`wolofal-abjadnlp2027-${task}-${task === 'T1' ? 'csv-pdfs' : 'csv'}-${stamp()}.zip`, zip(x.files));
   } catch (e) { toast(e.message); }
+}
+
+/* ───────── admin: reminder before the deadline (like the invitation) ───────── */
+const DEADLINE = new Date('2026-12-06T23:59:00Z');   // Sunday 6 December 2026, 23:59 (Dakar time, GMT)
+function daysLeft(now = new Date()){
+  const ms = DEADLINE - now;
+  return ms <= 0 ? -1 : Math.floor(ms / 86400000);
+}
+const remText = {
+  fr:{subj:n => n < 0 ? 'AbjadNLP 2027 · Wolofal : la collecte est terminée' : n === 0 ? 'AbjadNLP 2027 · Wolofal : dernier jour pour finaliser vos tâches' : `AbjadNLP 2027 · Wolofal : encore ${n} jour${n > 1 ? 's' : ''} pour finaliser vos tâches`,
+      left:n => n < 0 ? 'La date limite (dimanche 6 décembre 2026 à 23h59) est dépassée.' : n === 0 ? 'C’est le dernier jour : la collecte se termine ce soir, dimanche 6 décembre 2026 à 23h59.' : `Il reste encore ${n} jour${n > 1 ? 's' : ''} avant la fin de la collecte (fin prévue le dimanche 6 décembre 2026 à 23h59).`,
+      hello:'Bonjour', all:'à toutes et à tous', intro:'Petit rappel pour la collecte de données Wolofal d’AbjadNLP 2027.',
+      yours:'Votre avancement :', t0:'Tâche 0 · Vérifier', t1:'Tâche 1 · Enrichir', t2:'Tâche 2 · Annoter', locked:'se débloque après la tâche 0', done:'terminée ✓',
+      pdfs:'PDF', pass:'passages', ask:'Merci de compléter vos trois tâches avant la date limite. Vos réponses sont enregistrées au fur et à mesure : vous pouvez reprendre là où vous vous êtes arrêté·e.',
+      askAll:'Merci de compléter vos trois tâches avant la date limite : vérification (tâche 0), puis enrichissement (tâche 1) et annotation (tâche 2), qui se débloquent automatiquement après la tâche 0. Vos réponses sont enregistrées au fur et à mesure.',
+      portal:'Portail', code:'Votre code d’identification', sign:'Merci pour votre contribution !\nL’équipe AbjadNLP 2027 · Wolofal', q:'Une question ? Écrivez à research@elmoussa.ch.'},
+  en:{subj:n => n < 0 ? 'AbjadNLP 2027 · Wolofal: the collection has ended' : n === 0 ? 'AbjadNLP 2027 · Wolofal: last day to finish your tasks' : `AbjadNLP 2027 · Wolofal: ${n} day${n > 1 ? 's' : ''} left to finish your tasks`,
+      left:n => n < 0 ? 'The deadline (Sunday 6 December 2026, 23:59) has passed.' : n === 0 ? 'Today is the last day: the collection closes tonight, Sunday 6 December 2026 at 23:59.' : `There ${n > 1 ? 'are' : 'is'} still ${n} day${n > 1 ? 's' : ''} left before the collection closes (Sunday 6 December 2026 at 23:59).`,
+      hello:'Dear', all:'all', intro:'A quick reminder about the AbjadNLP 2027 Wolofal data collection.',
+      yours:'Your progress:', t0:'Task 0 · Verify', t1:'Task 1 · Augment', t2:'Task 2 · Annotate', locked:'unlocks after Task 0', done:'completed ✓',
+      pdfs:'PDFs', pass:'passages', ask:'Please finish your three tasks before the deadline. Your answers are saved as you go, so you can pick up where you left off.',
+      askAll:'Please finish your three tasks before the deadline: verification (Task 0), then augmentation (Task 1) and annotation (Task 2), which unlock automatically after Task 0. Your answers are saved as you go.',
+      portal:'Portal', code:'Your identification code', sign:'Thank you for your contribution!\nThe AbjadNLP 2027 · Wolofal team', q:'Any question? Write to research@elmoussa.ch.'}
+};
+function reminderText(l, list, stats, n){
+  const R = remText[l], one = list.length === 1 ? list[0] : null;
+  const head = one ? `${R.hello} ${(one.full_name || '').trim().split(/\s+/)[0] || ''},` : (l === 'fr' ? `${R.hello} ${R.all},` : `${R.hello} ${R.all},`);
+  let body = `${head}\n\n${R.intro} ${R.left(n)}\n\n`;
+  if (one) {
+    const st = (stats || []).find(x => x.id === one.id), p = k => st ? st[k] : null, done = k => (one.task_status || {})[k] === 'completed';
+    const line = (k, txt) => (one.tasks || []).includes(k) ? `• ${R['t' + k.slice(1)]} : ${done(k) ? R.done : txt}\n` : '';
+    const unlocked = done('T0') || !(one.tasks || []).includes('T0');
+    body += `${R.yours}\n`
+      + line('T0', p('T0') ? `${p('T0').done} / ${p('T0').total} (${pct(p('T0').done, p('T0').total)} %)` : '—')
+      + line('T1', !unlocked ? R.locked : p('T1') ? `${p('T1').pdfs ?? 0} ${R.pdfs} · ${p('T1').done} / ${p('T1').total} ${R.pass}` : '—')
+      + line('T2', !unlocked ? R.locked : p('T2') ? `${p('T2').done} / ${p('T2').total} (${pct(p('T2').done, p('T2').total)} %)` : '—')
+      + `\n${R.ask}\n\n${R.portal} : ${portalUrl()}\n${R.code} : ${one.code}\n\n`;
+  } else {
+    body += `${R.askAll}\n\n${R.portal} : ${portalUrl()}\n\n`;
+  }
+  return (body + `${R.q}\n\n${R.sign}`).replace(/ : /g, l === 'fr' ? ' : ' : ': ');
+}
+async function openReminder(list){
+  if (!list.length) return toast(t('rem_none'));
+  let stats = null;
+  try { stats = (await adminCall('abjad_admin_task_stats', {})).students; } catch {}
+  const n = daysLeft();
+  let dlg = $('#dlgRemind');
+  if (!dlg) {
+    dlg = document.createElement('dialog'); dlg.id = 'dlgRemind';
+    dlg.innerHTML = `<form method="dialog"><h2 id="remTitle"></h2><p class="hint" id="remSub" style="margin-top:-6px"></p>
+      <div class="checks" style="margin-bottom:10px"><span class="hint" id="remLangLbl"></span>
+        <label><input type="radio" name="remLang" value="fr"> Français</label><label><input type="radio" name="remLang" value="en"> English</label></div>
+      <div class="field" id="remToWrap"><label id="remToLbl"></label><div class="chips2" id="remTo"></div></div>
+      <pre class="invite" id="remText"></pre>
+      <div class="dlg-actions"><button class="btn" value="close" id="remClose"></button><button class="btn" type="button" id="remCopyTo"></button>
+        <a class="btn" id="remMail" href="#"></a><button class="btn primary" type="button" id="remCopy"></button></div></form>`;
+    document.body.appendChild(dlg);
+  }
+  const emails = list.map(s => s.email).join(', ');
+  const fill = l => {
+    const txt = reminderText(l, list, stats, n), subj = remText[l].subj(n);
+    $('#remText').textContent = txt;
+    const to = list.length === 1 ? encodeURIComponent(list[0].email) : '';
+    $('#remMail').href = `mailto:${to}?${list.length > 1 ? 'bcc=' + encodeURIComponent(list.map(s => s.email).join(',')) + '&' : ''}subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(txt)}`;
+    $('#remCopy').onclick = () => copy(txt, t('toast_rem'));
+  };
+  $('#remTitle').textContent = list.length === 1 ? t('rem_title_one', {name:list[0].full_name || list[0].email}) : t('rem_title_many', {n:list.length});
+  $('#remSub').textContent = n < 0 ? t('rem_over') : n === 0 ? t('rem_last') : t('rem_days', {n});
+  $('#remLangLbl').textContent = t('inv_lang'); $('#remToLbl').textContent = t('rem_to', {n:list.length});
+  $('#remTo').innerHTML = list.map(s => `<span>${esc(s.full_name || s.email)}</span>`).join('');
+  $('#remToWrap').classList.toggle('hidden', list.length === 1);
+  $('#remClose').textContent = t('close'); $('#remMail').textContent = list.length > 1 ? t('rem_mail_bcc', {n:list.length}) : t('inv_mail');
+  $('#remCopy').textContent = t('inv_copy'); $('#remCopyTo').textContent = t('rem_copy_to');
+  $('#remCopyTo').classList.toggle('hidden', list.length === 1); $('#remCopyTo').onclick = () => copy(emails, t('toast_rem_to'));
+  $$('input[name=remLang]', dlg).forEach(r => { r.checked = r.value === lang; r.onchange = () => fill(r.value); });
+  fill(lang);
+  dlg.showModal();
 }
 
 /* ───────── admin: shared shell ───────── */
@@ -728,7 +833,7 @@ async function renderAdminData(){
           ${t1.authors.map(a => hbar(`${a.ann_id} · ${a.author_name}`, a.done, a.target, 'gold', `${a.done}/${a.target}`)).join('')}
           <div class="sub-h">${esc(t('pdf_per_author'))} · ${esc(t('pdf_total', {n:PDFS.length, s:fmtSize(pdfBytes)}))}</div>
           ${t1.authors.map(a => hbar(`${a.ann_id} · ${a.author_name}`, pdfPer[a.ann_id] || 0, 20, 'gold', `${pdfPer[a.ann_id] || 0}/20`)).join('')}
-          <div class="sub-h">${esc(t('pdf_list'))}</div>
+          <div class="sub-h" style="display:flex;justify-content:space-between;align-items:center;gap:8px">${esc(t('pdf_list'))}${PDFS.length ? `<button class="btn sm" type="button" data-exp="T1" data-kind="csv">${esc(t('exp_pdfs_btn'))}</button>` : ''}</div>
           ${PDFS.length ? `<div class="plist"><table class="disp"><tbody>${PDFS.map(f => `<tr><td><code class="k">${esc(f.ann_id)}</code></td><td title="${esc(f.student)}">📄 ${esc(f.file_name)}</td><td class="sub">${fmtSize(f.size_bytes)}</td>
             <td><button class="btn sm" type="button" data-pdf="${f.id}">${esc(t('download'))}</button></td></tr>`).join('')}</tbody></table></div>` : `<p class="hint">${esc(t('none_yet'))}</p>`}
         </div>

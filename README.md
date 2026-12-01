@@ -30,6 +30,8 @@ Students open **My tasks** (`#/tasks`) from their presentation page.
 | **T2 · Annotate** (`#/t2`) | Two steps for each item. **1. Translation:** the French sentence (`french_helper_gloss`) is shown next to its Wolofal translation (`annotator_corrected_wolofal_ajami`); the student says whether it is correct and, if not, edits the Wolofal text. **2. Sentiment preserved:** Yes, or No and a pick from positive / negative / neutral. A comment is optional. | The 8 packs in `stream_b_verification_packs` (618 rows, 538 units). Each student annotates the pack of their `ANN_xx` ID. A 5 % common set (27 units, stratified by sentiment and train/test) goes to all 8 annotators to measure agreement (Fleiss κ for translation and sentiment). The units the packs already share stay double-annotated. |
 
 Task status (incomplete → ongoing → completed) now follows the answers automatically.
+
+**Wolofal fonts.** Every Wolofal text (the T0 sentence, the T1 passage box, the T2 translation and its correction box) is shown in **Harmattan** by default. A *Font* selector above the text switches to **Scheherazade New** or **Noto Naskh Arabic**; the choice applies to every page and is remembered in the browser. All three fonts cover the 126 Arabic-script characters used in the data, including the extended Ajami letters.
 **T1 and T2 unlock together, automatically, once the student completes T0.** At that moment the student also gets the first free annotator ID (`ANN_01` … `ANN_08`). The admin can still change it on the Allocation page.
 
 **Admin**
@@ -39,7 +41,7 @@ Task status (incomplete → ongoing → completed) now follows the answers autom
   - a per-student table.
 - **Exports** (CSV and JSON for each task, or one ZIP with everything). Original columns and rows are kept, and answers are added:
   - **T0:** each of the 7 CSVs gains `verified`, `verified_why`, `verified_by`, `verified_at` and `in_verification_sample`.
-  - **T1:** `stream_a_author_passages.csv` (passage, word count, book title / link) and `pdf_uploads.csv` (list of uploaded PDFs).
+  - **T1:** `stream_a_author_passages.csv` (passage, word count, book title / link), `pdf_uploads.csv` (list of uploaded PDFs with their `zip_path`) and the PDF files themselves in `T1_augment/pdfs/ANN_xx/` (one folder per annotator). The JSON export has no PDF files.
   - **T2:** each pack with `annotator_corrected_wolofal_ajami` (the student's correction when they fixed the translation), `annotator_verified_sentiment` and `annotator_notes` filled in, plus `translation_correct`, `sentiment_confirmed`, `iaa_scope` and `annotated_at`; also `T2_common_set_all_annotators.csv`.
 - **Allocation** (`#/admin/alloc`):
   - link each student to an `ANN_xx` ID; T1 and T2 follow this ID;
