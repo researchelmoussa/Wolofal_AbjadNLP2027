@@ -570,11 +570,11 @@ function download(name, blob){
 }
 const CRC = (() => { const tb = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tb[n] = c >>> 0; } return tb; })();
 const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
-function zip(files){ // [{name, text}] → Blob (stored, no compression; UTF-8 names)
+function zip(files){ // [{name, text | data:Uint8Array}] → Blob (stored, no compression; UTF-8 names)
   const enc = new TextEncoder(), parts = [], central = []; let off = 0;
   const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)), dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate());
   for (const f of files) {
-    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const name = enc.encode(f.name), data = f.data || enc.encode(f.text), crc = crc32(data);
     const h = new DataView(new ArrayBuffer(30));
     [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, dt, 2], [12, dd, 2], [14, crc, 4], [18, data.length, 4], [22, data.length, 4], [26, name.length, 2], [28, 0, 2]]
       .forEach(([o, v, s]) => s === 4 ? h.setUint32(o, v, true) : h.setUint16(o, v, true));
@@ -614,7 +614,7 @@ async function buildExport(task){
     const ph = ['pdf_id','annotator_id','author_id','author_name','student','file_name','size_bytes','uploaded_at'];
     const prow = pdfs.map(f => ({pdf_id:f.id, annotator_id:f.ann_id, author_id:f.author_id, author_name:f.author_name, student:f.student, file_name:f.file_name, size_bytes:f.size_bytes, uploaded_at:f.created_at}));
     return {files:[{name:'T1_augment/stream_a_author_passages.csv', text:toCsv(header, rows)}, {name:'T1_augment/pdf_uploads.csv', text:toCsv(ph, prow)}],
-      json:{passages:rows.map(r => Object.fromEntries(header.map(h => [h, r[h]]))), pdfs:prow}};
+      json:{passages:rows.map(r => Object.fromEntries(header.map(h => [h, r[h]]))), pdfs:prow}, pdfList:pdfs};
   }
   // T2
   const TR = {}; (await adminCall('abjad_admin_t2_translations', {})).forEach(x => TR[x.u + '|' + x.a] = x);
@@ -644,18 +644,42 @@ async function buildExport(task){
     common_set:raw.common};
   return {files, json};
 }
+/* Download every uploaded T1 PDF (through the admin-signed links) so it can go in the ZIP. */
+async function pdfZipFiles(pdfs, onProgress){
+  const token = store.get('wol_admin'), out = [], failed = [], used = new Set();
+  for (let i = 0; i < pdfs.length; i++) {
+    const f = pdfs[i];
+    onProgress && onProgress(i + 1, pdfs.length);
+    try {
+      const {url} = await pdfCall({action:'sign', token, id:f.id});
+      const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
+      let nm = String(f.file_name || `${f.id}.pdf`).replace(/[\\/:*?"<>|]+/g, '_');
+      if (!/\.pdf$/i.test(nm)) nm += '.pdf';
+      let path = `T1_augment/pdfs/${f.ann_id}/${nm}`;
+      if (used.has(path)) path = `T1_augment/pdfs/${f.ann_id}/${f.id}_${nm}`;
+      used.add(path);
+      out.push({name:path, data:new Uint8Array(await r.arrayBuffer())});
+    } catch (e) { failed.push(`${f.id}\t${f.ann_id}\t${f.file_name}\t${e.message}`); }
+  }
+  if (failed.length) out.push({name:'T1_augment/pdfs/_download_errors.txt', text:'id\tannotator\tfile\terror\n' + failed.join('\n') + '\n'});
+  return out;
+}
 async function exportTask(task, kind){
   toast(t('exporting'));
   try {
     if (task === 'ALL') {
       const all = [];
-      for (const k of ['T0', 'T1', 'T2']) { const x = await buildExport(k); all.push(...x.files, {name:`json/${k}.json`, text:JSON.stringify(x.json, null, 1)}); }
+      for (const k of ['T0', 'T1', 'T2']) {
+        const x = await buildExport(k); all.push(...x.files, {name:`json/${k}.json`, text:JSON.stringify(x.json, null, 1)});
+        if (k === 'T1') all.push(...await pdfZipFiles(x.pdfList || [], (i, n) => toast(`${t('exporting')} PDF ${i}/${n}`)));
+      }
       return download(`wolofal-abjadnlp2027-all-tasks-${stamp()}.zip`, zip(all));
     }
     const x = await buildExport(task);
     if (kind === 'json') return download(`wolofal-abjadnlp2027-${task}-${stamp()}.json`, new Blob([JSON.stringify(x.json, null, 1)], {type:'application/json'}));
     if (x.files.length === 1) return download(`wolofal-abjadnlp2027-${task}-${stamp()}.csv`, new Blob([x.files[0].text], {type:'text/csv'}));
-    download(`wolofal-abjadnlp2027-${task}-csv-${stamp()}.zip`, zip(x.files));
+    const zf = task === 'T1' ? [...x.files, ...await pdfZipFiles(x.pdfList || [], (i, n) => toast(`${t('exporting')} PDF ${i}/${n}`))] : x.files;
+    download(`wolofal-abjadnlp2027-${task}-csv-${stamp()}.zip`, zip(zf));
   } catch (e) { toast(e.message); }
 }
 
